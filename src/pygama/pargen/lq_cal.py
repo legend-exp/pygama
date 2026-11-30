@@ -160,7 +160,7 @@ def fit_gaussian_tail_to_histogram(
         A_g_err, mu_err, sigma_err, A_t_err, tau_err = perr
 
         ##########
-        if not result.accurate or not result.valid:
+        if not result.valid:
             log.warning("Fit failed %r", result)
 
         log.debug("Fit tail_side = %s", tail_side)
