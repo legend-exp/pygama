@@ -333,6 +333,7 @@ def fit_mean_model(bin_centers, means, mean_errs):
         nll = cost.LeastSquares(x, y, s, model, grad=model.grad)
         fitter = Minuit(nll, *p0)
         result = fitter.migrad()
+        log.info("  Mean model fit result: %s", result)
         popt = np.array(result.values)
         perr = np.array(result.errors)
         return popt, perr, model
@@ -383,6 +384,7 @@ def fit_sigma_model(bin_centers, sigmas, sigma_errs):
         fitter.limits[0] = (0, np.max(x * y))
         fitter.limits[1] = (0, np.max(y))
         result = fitter.migrad()
+        log.info("  Mean model fit result: %s", result)
         popt = np.array(result.values)
         perr = np.array(result.errors)
         return np.abs(popt), perr, model
