@@ -24,12 +24,7 @@ def test_lq_cal(lgnd_test_data):
 
     data_df["cuspEmax_cal"] = data_df["cuspEmax"] * 0.155
 
-    cal_dict = {
-        "LQ_Ecorr": {
-            "expression": "lq80/cuspEmax",
-            "parameters": {},
-        }
-    }
+    cal_dict = {}
 
     lqcal = lq.LQCal(
         cal_dict,
@@ -41,12 +36,10 @@ def test_lq_cal(lgnd_test_data):
         debug_mode=True,
     )
 
-    data_df["LQ_Ecorr"] = np.divide(data_df["lq80"], data_df["cuspEmax"])
-
-    lqcal.calibrate(data_df, "LQ_Ecorr")
+    lqcal.calibrate(data_df, "lq80")
     assert (lqcal.cut_val > 0) & (~np.isnan(lqcal.cut_val))
-    assert (~np.isnan(lqcal.low_side_sf.loc[1592.50]["sf"])) & (
-        lqcal.low_side_sf.loc[1592.50]["sf"] > 95
+    assert (~np.isnan(lqcal.low_side_sf.loc["dep_1592"]["sf"])) & (
+        lqcal.low_side_sf.loc["dep_1592"]["sf"] > 95
     )
 
 
@@ -128,8 +121,12 @@ def test_lq_cal_failed_timecorr_gives_nan(lgnd_test_data, monkeypatch):
 
     assert data_df["LQ_Timecorr"].isna().all()
     assert np.isnan(cal_dict["LQ_Timecorr"]["parameters"]["a"])
-    assert np.isnan(lqcal.cut_val)
-    assert np.isnan(cal_dict["LQ_Cut"]["parameters"]["a"])
+    assert np.isnan(cal_dict["LQ_DT_Corrected"]["parameters"]["a"])
+    assert np.isnan(cal_dict["LQ_DT_Corrected"]["parameters"]["b"])
+    assert np.isnan(cal_dict["LQ_Corrected"]["parameters"]["mu_slope"])
+    assert np.isnan(cal_dict["LQ_Corrected"]["parameters"]["mu_offset"])
+    assert np.isnan(cal_dict["LQ_Corrected"]["parameters"]["a_sigma"])
+    assert np.isnan(cal_dict["LQ_Corrected"]["parameters"]["b_sigma"])
 
 
 def test_drift_time_correction_mcd_reproducible():
