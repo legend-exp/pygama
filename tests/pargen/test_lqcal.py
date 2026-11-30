@@ -6,7 +6,9 @@ import pandas as pd
 
 import pygama.pargen.lq_cal as lq
 from pygama.math.distributions import gaussian
+from pygama.pargen import log
 
+log.setLevel("DEBUG")
 
 def test_lq_cal(lgnd_test_data):
     # test the HPGe calibration function
