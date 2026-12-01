@@ -384,7 +384,7 @@ def fit_sigma_model(bin_centers, sigmas, sigma_errs):
         fitter.limits[0] = (0, np.max(x * y))
         fitter.limits[1] = (0, np.max(y))
         result = fitter.migrad()
-        log.info("  Mean model fit result: %s", result)
+        log.info("  Sigma model fit result: %s", result)
         popt = np.array(result.values)
         perr = np.array(result.errors)
         return np.abs(popt), perr, model
@@ -1247,8 +1247,6 @@ class LQCal:
             *cal_energy_param*.
         lq_param
             Name of the (drift-time-corrected) LQ parameter column.
-        cal_energy_param
-            Name of the calibrated energy column.
         classifier_param
             Name of the output normalised LQ classifier column.
         cut_param
@@ -1260,11 +1258,12 @@ class LQCal:
             # Peak-sideband subtraction; use [E_peak-8, E_peak+5] for peak,
             # and [E_peak+7, E_peak+20] for sideband, with 1592.5 keV peak
             h = Hist(
-                Regular(100, -2.5, 2.5, label=lq_param),
+                Regular(100, -2.5, 2.5, label=lq_param, flow=True),
                 Regular(28, 1584.5, 1612.5, label="Energy (keV)"),
             )
             h.fill(df[lq_param], df[self.cal_energy_param])
             h_lq = h[:, 0:13:sum] - h[:, 15:28:sum]
+            log.info("  Fit side-band subtracted DEP histogram for LQ in range [-2.5, 2.5]. LQ window contains %2.1f%% of events", 100 * h_lq[-2.5j:2.5j:sum]/h_lq[sum])
             h_lq_unc = np.maximum(
                 np.sqrt(h[:, 0:13:sum].variances() + h[:, 15:28:sum].variances()), 1
             )
@@ -1275,6 +1274,7 @@ class LQCal:
                 lambda x, A, mu, sigma: A * np.exp(-0.5 * (x - mu) ** 2 / sigma**2),
             )
             m1 = Minuit(c1, A=np.max(h_lq), mu=0, sigma=1)
+            m1.limits["sigma"] = (0, None)
             result = m1.migrad()
             log.info("%s", result)
 
@@ -1300,6 +1300,7 @@ class LQCal:
             log.exception("LQ cut determination failed")
             self.cut_val = np.nan
             self.cut_fit_pars = np.full(3, np.nan)
+            self.cut_fit_errs = np.full(3, np.nan)
 
         self.update_cal_dicts(
             {
