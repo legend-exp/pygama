@@ -1263,7 +1263,10 @@ class LQCal:
             )
             h.fill(df[lq_param], df[self.cal_energy_param])
             h_lq = h[:, 0:13:sum] - h[:, 15:28:sum]
-            log.info("  Fit side-band subtracted DEP histogram for LQ in range [-2.5, 2.5]. LQ window contains %2.1f%% of events", 100 * h_lq[-2.5j:2.5j:sum]/h_lq[sum])
+            log.info(
+                "  Fit side-band subtracted DEP histogram for LQ in range [-2.5, 2.5]. LQ window contains %2.1f%% of events",
+                100 * h_lq[-2.5j:2.5j:sum] / h_lq[sum],
+            )
             h_lq_unc = np.maximum(
                 np.sqrt(h[:, 0:13:sum].variances() + h[:, 15:28:sum].variances()), 1
             )
