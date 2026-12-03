@@ -1280,6 +1280,10 @@ class LQCal:
             result = m1.migrad()
             log.info("%s", result)
 
+            if not result.valid:
+                msg = "Final DEP LQ Gaussian fit not valid"
+                raise RuntimeError(msg)
+
             self.cut_fit_pars = result.values
             self.cut_fit_errs = result.errors
             self.fit_hist = h_lq
