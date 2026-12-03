@@ -33,7 +33,6 @@ from sklearn.covariance import MinCovDet
 from sklearn.linear_model import LinearRegression
 
 import pygama.math.histogram as pgh
-import pygama.pargen.AoE_cal as AoE
 from pygama.math.distributions import gaussian
 from pygama.pargen.survival_fractions import compton_sf_sweep, get_sf_sweep
 
@@ -1776,13 +1775,20 @@ def plot_survival_fraction_curves(
                 color="black",
             )
 
+            peak_labels = {
+                "dep_1592": "Tl DEP @ 1592.5 keV",
+                "cc_2039": "CC @ 2039 keV",
+                "sep_2103": "Tl SEP @ 2103.53 keV",
+                "fep_2614": "Tl FEP @ 2614.5 keV",
+            }
+
             for peak, survival_df in lq_class.low_side_peak_dfs.items():
                 with contextlib.suppress(Exception):
                     ax.errorbar(
                         survival_df.index,
                         survival_df["sf"],
                         yerr=survival_df["sf_err"],
-                        label=f"{AoE.get_peak_label(peak)} {peak} keV: {lq_class.low_side_sf.loc[peak]['sf']:2.1f} +/- {lq_class.low_side_sf.loc[peak]['sf_err']:2.1f} %",
+                        label=f"{peak_labels.get(peak, peak)}: {lq_class.low_side_sf.loc[peak]['sf']:2.1f} +/- {lq_class.low_side_sf.loc[peak]['sf_err']:2.1f} %",
                     )
 
         except Exception as e:
