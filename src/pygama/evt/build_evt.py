@@ -228,6 +228,16 @@ def build_evt(
         channel_mapping = None
 
     with lh5.LH5Store(keep_open=True) as store:
+        # in append mode, check offset for writing views
+        offset = 0
+        try:
+            if wo_mode in ("append", "a") and datainfo.evt.file is not None:
+                offset = lh5.io.read_n_rows(datainfo.evt.group, datainfo.evt.file)
+            if offset is None:
+                offset = 0
+        except lh5.io.exceptions.LH5DecodeError:
+            pass
+
         evt_tbl = build_evt_cols(
             datainfo, config, channels, store, wo_mode, buffer_len, channel_mapping
         )
@@ -248,7 +258,7 @@ def build_evt(
                     continue
 
                 # Just read the entries, and write an evt view with same ones
-                entries = view["entries"][:]
+                entries = view["entries"][:] + offset
                 lh5.write_view(
                     datainfo.evt.group,
                     entries,

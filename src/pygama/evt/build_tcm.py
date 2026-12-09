@@ -237,7 +237,17 @@ def build_tcm(
     tcm_row = 0
     channel_views = channel_views.strip().lower() if channel_views is not None else None
     with lh5.LH5Store(keep_open=True, default_mode=wo_mode) as st:
+        initial_rows = 0
+        if wo_mode == "a" and out_file is not None:
+            try:
+                initial_rows = st.read_n_rows(out_name, out_file)
+                if initial_rows is None:
+                    initial_rows = 0
+            except lh5.io.exceptions.LH5DecodeError:
+                pass
+
         for out_tbl in tcm_gen:
+            out_tbl.i_event.nda += initial_rows
             out_tbl.attrs.update(
                 {"tables": str(all_tables), "hash_func": str(hash_func)}
             )
@@ -315,7 +325,7 @@ def build_tcm(
                         st.write_view(
                             out_name,
                             entries,
-                            out_name,
+                            out_name.lstrip("/"),
                             out_file,
                             group=view,
                             link_type="hard",
