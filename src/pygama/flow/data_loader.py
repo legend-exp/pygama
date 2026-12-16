@@ -591,10 +591,13 @@ class DataLoader:
             # vector of tables should have a better explode method
             # Have to do some hacky stuff until I get a view_as("pd") method
             f_entries = tcm_lgdo.view_as("pd")
+            ragged_cols = []
             for col in f_entries:
                 if isinstance(f_entries[col].dtype, AwkwardDtype):
                     f_entries[col] = f_entries[col].to_list()
-            f_entries = f_entries.explode(list(f_entries.columns))
+                if pd.api.types.is_object_dtype(f_entries[col]):
+                    ragged_cols += [col]
+            f_entries = f_entries.explode(ragged_cols)
             f_entries = f_entries.reset_index()
             renaming = {
                 "index": f"{child}_idx",
