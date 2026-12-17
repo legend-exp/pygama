@@ -155,7 +155,7 @@ def dplms_ge_dict(
     # them: for grids that only vary nm/za/pl/ft they are computed once
     sel_matrix_cache = {}
 
-    def selection_and_matrices(coeff_values):
+    def selection_and_matrices(coeff_values) -> dict:
         key = (
             coeff_values.get("rt", dplms_dict["dp_def"]["rt"]),
             coeff_values.get("pt", dplms_dict["dp_def"]["pt"]),
@@ -333,6 +333,38 @@ def dplms_ge_dict(
         wsize,
     )
 
+    # optional second-stage fit: with the optimized filter fixed, fit a
+    # charge-trapping correction for a separate energy parameter (e.g.
+    # dplmsEftp), enabled by setting dplms_dict["ftp_ene_par"]
+    ftp_ene_par = dplms_dict.get("ftp_ene_par")
+    alpha_ftp = None
+    if ftp_ene_par:
+        par_dsp["dplms"] = {"length": dplms_dict["length"], "coefficients": x}
+        dsp_config["outputs"] = [ftp_ene_par, ctc_par]
+        dsp_ftp = run_one_dsp(raw_cal, dsp_config, db_dict=par_dsp)
+        try:
+            res_ftp = fom_fwhm_with_alpha_fit(
+                dsp_ftp,
+                {
+                    "peak": peaks_kev[-1],
+                    "kev_width": kev_widths[-1],
+                    "parameter": ftp_ene_par,
+                    "func": fom_func,
+                },
+                ctc_par,
+                idxs=np.where(~np.isnan(dsp_ftp[ctc_par].nda))[0],
+                frac_max=0.5,
+                use_log_pdf=use_log_pdf,
+            )
+            alpha_ftp = res_ftp["alpha"]
+            log.info(
+                "Fitted %s charge-trapping correction: a = %s",
+                ftp_ene_par,
+                alpha_ftp,
+            )
+        except Exception as e:  # noqa: BLE001 - fit failure must not break pars
+            log.warning("could not fit trapping correction for %s: %s", ftp_ene_par, e)
+
     out_dict = {
         "dplms": {
             "length": dplms_dict["length"],
@@ -353,6 +385,11 @@ def dplms_ge_dict(
             "parameters": {"a": round(alpha, 9)},
         }
     }
+    if ftp_ene_par and alpha_ftp is not None:
+        out_alpha_dict[f"{ftp_ene_par}_ctc"] = {
+            "expression": f"{ftp_ene_par}*(1+{ctc_par}*a)",
+            "parameters": {"a": round(alpha_ftp, 9)},
+        }
     out_dict.update({"ctc_params": out_alpha_dict})
 
     log.info("Time to complete DPLMS filter synthesis %.1f", time.time() - t0)
