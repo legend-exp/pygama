@@ -155,7 +155,7 @@ def dplms_ge_dict(
     # them: for grids that only vary nm/za/pl/ft they are computed once
     sel_matrix_cache = {}
 
-    def selection_and_matrices(coeff_values):
+    def selection_and_matrices(coeff_values) -> dict:
         key = (
             coeff_values.get("rt", dplms_dict["dp_def"]["rt"]),
             coeff_values.get("pt", dplms_dict["dp_def"]["pt"]),
