@@ -123,7 +123,10 @@ ignore-words-list = "hist, gaus, nd, ans, crate, nin, puls, spms, fom, FOM"
 minversion = "6.0"
 addopts = ["-ra", "--showlocals", "--strict-markers", "--strict-config"]
 xfail_strict = true
-filterwarnings = "error"
+filterwarnings = [
+  "error",
+  "ignore:Hesse invalidated the previous minimum",
+]
 log_cli_level = "INFO"
 testpaths = "tests"
 
