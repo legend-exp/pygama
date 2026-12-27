@@ -360,7 +360,8 @@ def dplms_ge_dict(
     if display > 0:
         plot_dict = {"ref": ref, "coefficients": x}
 
-        bl_idxs = np.random.choice(len(bls), dplms_dict["n_plot"])  # noqa: NPY002
+        rng = np.random.default_rng(1)
+        bl_idxs = rng.choice(len(bls), dplms_dict["n_plot"])
         bls = bls[bl_idxs]
         fig, ax = plt.subplots(figsize=(12, 6.75), facecolor="white")
         for ii, wf in enumerate(bls):
@@ -372,7 +373,7 @@ def dplms_ge_dict(
         plot_dict["bls"] = fig
         plt.close()
 
-        wf_idxs = np.random.choice(len(wfs), dplms_dict["n_plot"])  # noqa: NPY002
+        wf_idxs = rng.choice(len(wfs), dplms_dict["n_plot"])
         wfs = wfs[wf_idxs]
         centroid = dsp_cal["centroid"].nda
 
