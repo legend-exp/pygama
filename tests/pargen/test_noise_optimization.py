@@ -219,3 +219,75 @@ def test_custom_fft_field_is_respected(monkeypatch):
         psd, tb_data["waveform"].values.nda.mean(axis=0, dtype=np.float64)
     )
     assert all(c["outputs"] == ["my_psd"] for c in calls)
+
+
+def test_calculate_spread_is_reproducible_and_ignores_global_state():
+    energies = np.random.default_rng(7).normal(100, 5, size=500)
+
+    def spread_and_next_global_draw(global_seed):
+        np.random.seed(global_seed)  # noqa: NPY002
+        result = noise_optimization_module.calculate_spread(energies, 10, 90, 200)
+        return result, np.random.random()  # noqa: NPY002
+
+    result_0, next_draw_0 = spread_and_next_global_draw(0)
+    result_123, _ = spread_and_next_global_draw(123)
+
+    assert result_0["fom_err"] > 0
+    assert result_0 == result_123
+    np.random.seed(0)  # noqa: NPY002
+    assert next_draw_0 == np.random.random()  # noqa: NPY002
+
+
+def test_noise_optimization_is_reproducible(monkeypatch):
+    tb_data = _waveform_table(n_rows=10)
+    base_energies = np.random.default_rng(5).normal(size=300)
+
+    def fake_run_one_dsp(tb, dsp_proc_chain, db_dict=None):
+        if dsp_proc_chain["outputs"] == ["wf_psd"]:
+            vals = tb["waveform"].values.nda.astype(np.float32)
+            return {"wf_psd": SimpleNamespace(values=SimpleNamespace(nda=vals))}
+        rise = float(db_dict["trap"]["rise"].removesuffix("*us"))
+        width = 1 + 0.1 * (rise - 3) ** 2
+        return {"energy": SimpleNamespace(nda=base_energies * width)}
+
+    monkeypatch.setattr(noise_optimization_module, "run_one_dsp", fake_run_one_dsp)
+
+    def run():
+        res_dict, plot_dict = noise_optimization_module.noise_optimization(
+            tb_data=tb_data,
+            dsp_proc_chain={"outputs": ["wf_psd", "energy"]},
+            par_dsp={},
+            opt_dict={
+                "start": 1,
+                "stop": 6,
+                "step": 1,
+                "step_val": 0.5,
+                "optimization": {
+                    "trap": {
+                        "dict_str": "trap",
+                        "filter_par": "rise",
+                        "ene_str": "energy",
+                    }
+                },
+                "perform_fit": False,
+                "percentile_low": 10,
+                "percentile_high": 90,
+                "dx": 0.1,
+                "fit_deg": 3,
+                "n_bootstrap_samples": 100,
+                "plot_range": (-5, 5),
+            },
+            _lh5_path="",
+            display=1,
+        )
+        trap = plot_dict["nopt"]["trap"]
+        grid = sorted(key for key, value in trap.items() if isinstance(value, dict))
+        foms = [(trap[key]["fom"], trap[key]["fom_err"]) for key in grid]
+        best = [float(trap[key]) for key in ("best_par", "best_par_err", "best_val")]
+        return res_dict, foms, best
+
+    first = run()
+    second = run()
+
+    assert first[2][1] > 0
+    assert first == second
