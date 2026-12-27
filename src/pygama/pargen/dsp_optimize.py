@@ -433,6 +433,8 @@ class BayesianOptimizer:
 
     Attributes
     ----------
+    rng
+        Random generator of this optimizer, created with a fixed seed.
     gauss_pr
         Gaussian Process model used.
     acq_function
@@ -502,7 +504,7 @@ class BayesianOptimizer:
         fom_value: str = "y_val",
         fom_error: str = "y_val_err",
     ) -> None:
-        np.random.seed(55)  # noqa: NPY002
+        self.rng = np.random.default_rng(55)
 
         self.lambda_param = 0.01
         self.eta_param = 0
@@ -676,7 +678,7 @@ class BayesianOptimizer:
         min_ei = float(sys.maxsize)
         x_optimal = None
         # Trial with an array of random data points
-        rands = np.random.uniform(  # noqa: NPY002
+        rands = self.rng.uniform(
             np.array([dim.min_val for dim in self.dims]),
             np.array([dim.max_val for dim in self.dims]),
             (self.batch_size, self.get_n_dimensions()),
@@ -709,7 +711,7 @@ class BayesianOptimizer:
                     else:
                         x_optimal.append(y)
         if x_optimal in self.x_init:
-            perturb = np.random.uniform(  # noqa: NPY002
+            perturb = self.rng.uniform(
                 -np.array([(dim.max_val - dim.min_val) / 10 for dim in self.dims]),
                 np.array([(dim.max_val - dim.min_val) / 10 for dim in self.dims]),
                 (1, len(self.dims)),

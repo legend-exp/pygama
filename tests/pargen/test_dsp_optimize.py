@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import lh5
 import numpy as np
 from lgdo import Table
@@ -164,3 +166,73 @@ def test_optimise(raw_test_file):
     best = best[0]
     assert "y_val" in best
     assert "y_val_err" in best
+
+
+def _proposed_points(optimizers, n_iter=4):
+    """
+    Propose points from several optimisers in turn.
+
+    Parameters
+    ----------
+    optimizers : list
+        optimisers to step, in order, at each iteration
+    n_iter : int
+        number of iterations
+
+    Returns
+    -------
+    list
+        proposed points of each optimiser
+    """
+    points = [[] for _ in optimizers]
+    for _ in range(n_iter):
+        for optimizer, proposed in zip(optimizers, points, strict=True):
+            optimizer.update_db_dict({})
+            x = float(optimizer.current_x[0])
+            proposed.append(x)
+            optimizer.update({"y_val": np.sin(3 * x) + 0.1 * x**2, "y_val_err": 0.1})
+    return points
+
+
+def _sine_optimizer():
+    optimizer = dsp_optimize.BayesianOptimizer(acq_func="lcb", batch_size=2)
+    optimizer.add_dimension("x", parameter="x", min_val=-5, max_val=5)
+    x_init = np.array([[-4.0], [0.0], [4.0]])
+    y_init = np.sin(3 * x_init[:, 0]) + 0.1 * x_init[:, 0] ** 2
+    optimizer.add_initial_values(x_init, y_init, np.full(3, 0.1))
+    return optimizer
+
+
+def test_bayesian_optimizers_are_independent():
+    (alone,) = _proposed_points([_sine_optimizer()])
+    first, second = _proposed_points([_sine_optimizer(), _sine_optimizer()])
+
+    assert first == alone
+    assert second == alone
+
+
+def test_bayesian_optimizer_ignores_global_state():
+    np.random.seed(3)  # noqa: NPY002
+    expected = np.random.random()  # noqa: NPY002
+
+    np.random.seed(3)  # noqa: NPY002
+    _proposed_points([_sine_optimizer()])
+    assert np.random.random() == expected  # noqa: NPY002
+
+
+def test_repeated_point_is_perturbed_reproducibly(monkeypatch):
+    monkeypatch.setattr(
+        dsp_optimize,
+        "minimize",
+        lambda **_: SimpleNamespace(x=np.array([0.0]), fun=0.0),
+    )
+
+    def proposed(global_seed):
+        optimizer = _sine_optimizer()
+        np.random.seed(global_seed)  # noqa: NPY002
+        optimizer.update_db_dict({})
+        return float(optimizer.current_x[0])
+
+    first = proposed(0)
+    assert first != 0
+    assert first == proposed(123)
