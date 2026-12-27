@@ -210,9 +210,10 @@ def noise_optimization(
 
         best_val = splev(best_par, tck)
 
+        rng = np.random.default_rng(1)
         b_best_pars = np.zeros(opt_dict["n_bootstrap_samples"])
         for i in range(opt_dict["n_bootstrap_samples"]):
-            indices = np.random.choice(len(sample_list), len(sample_list), replace=True)  # noqa: NPY002
+            indices = rng.choice(len(sample_list), len(sample_list), replace=True)
             b_sample_list = sample_list[indices]
             b_fom_list = fom_list[indices]
             b_best_pars[i] = b_sample_list[np.nanargmin(b_fom_list)]
@@ -302,6 +303,8 @@ def calculate_spread(energies, percentile_low, percentile_high, n_samples) -> di
     difference between *percentile_high* and *percentile_low* for each
     bootstrap replicate.  The mean and standard error of the bootstrap
     distribution are returned as the figure-of-merit and its uncertainty.
+    The resampling uses a generator with a fixed seed, so the same input
+    always gives the same result.
 
     Parameters
     ----------
@@ -322,9 +325,10 @@ def calculate_spread(energies, percentile_low, percentile_high, n_samples) -> di
         * ``fom`` - mean inter-percentile spread across bootstrap samples.
         * ``fom_err`` - standard error of the mean spread.
     """
+    rng = np.random.default_rng(1)
     spreads = np.zeros(n_samples)
     for i in range(n_samples):
-        resampled = np.random.choice(energies, size=len(energies), replace=True)  # noqa: NPY002
+        resampled = rng.choice(energies, size=len(energies), replace=True)
         spread = np.percentile(resampled, percentile_high) - np.percentile(
             resampled, percentile_low
         )
