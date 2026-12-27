@@ -605,7 +605,8 @@ class PZCorrect:
         """
         tb_out = opt.run_one_dsp(tb_data, self.dsp_config, db_dict=self.output_dict)
         wfs = tb_out[wf_field]["values"].nda
-        wf_idxs = np.random.choice(len(wfs), n_waveforms)  # noqa: NPY002
+        rng = np.random.default_rng(1)
+        wf_idxs = rng.choice(len(wfs), n_waveforms)
         if norm_param is not None:
             means = tb_out[norm_param].nda[wf_idxs]
             wfs = np.divide(wfs[wf_idxs], np.reshape(means, (len(wf_idxs), 1)))

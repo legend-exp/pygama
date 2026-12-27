@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from lgdo import Array, ArrayOfEqualSizedArrays, Table, WaveformTable
@@ -171,3 +173,24 @@ def test_get_dpz_decay_constants():
         float(tau.output_dict["pz"]["tau2"].split("*")[0]) / 16, tau2, rtol=1e-2
     )
     assert np.allclose(float(tau.output_dict["pz"]["frac"]), frac, rtol=1e-2)
+
+
+def test_plotted_waveforms_are_reproducible(monkeypatch):
+    waveforms = np.arange(200.0)[:, None] * np.ones(16)
+    monkeypatch.setattr(
+        pz_correct.opt,
+        "run_one_dsp",
+        lambda *_, **__: {"wf_pz": {"values": SimpleNamespace(nda=waveforms)}},
+    )
+    tau = pz_correct.PZCorrect({}, "wf_pz")
+
+    def plotted(global_seed):
+        np.random.seed(global_seed)  # noqa: NPY002
+        fig = tau.plot_waveforms_after_correction(None, "wf_pz", n_waveforms=10)[
+            "waveforms"
+        ]
+        return [line.get_ydata()[0] for line in fig.axes[0].lines[:10]]
+
+    first = plotted(0)
+    assert len(set(first)) > 1
+    assert first == plotted(123)
