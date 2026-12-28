@@ -682,6 +682,29 @@ def fit_time_means(tstamps, means, reses):
     return out_dict
 
 
+def dep_lq_peak(x, A, mu, sigma):
+    """
+    Gaussian model of the sideband-subtracted DEP LQ distribution.
+
+    Parameters
+    ----------
+    x : array-like
+        LQ values.
+    A : float
+        Peak height.
+    mu : float
+        Peak position.
+    sigma : float
+        Peak width.
+
+    Returns
+    -------
+    array-like
+        Expected counts at each value of `x`.
+    """
+    return A * np.exp(-0.5 * (x - mu) ** 2 / sigma**2)
+
+
 class LQCal:
     """A class for calibrating the LQ parameter and determining the LQ cut value"""
 
@@ -1273,7 +1296,7 @@ class LQCal:
                 h.axes[0].centers,
                 h_lq.values(),
                 h_lq_unc,
-                lambda x, A, mu, sigma: A * np.exp(-0.5 * (x - mu) ** 2 / sigma**2),
+                dep_lq_peak,
             )
             m1 = Minuit(c1, A=np.max(h_lq), mu=0, sigma=1)
             m1.limits["sigma"] = (0, None)
@@ -1305,8 +1328,12 @@ class LQCal:
                 raise
             log.exception("LQ cut determination failed")
             self.cut_val = np.nan
-            self.cut_fit_pars = np.full(3, np.nan)
-            self.cut_fit_errs = np.full(3, np.nan)
+            nan_cost = cost.LeastSquares(
+                np.zeros(1), np.zeros(1), np.ones(1), dep_lq_peak
+            )
+            nan_fit = Minuit(nan_cost, *np.full(nan_cost.npar, np.nan))
+            self.cut_fit_pars = nan_fit.values
+            self.cut_fit_errs = nan_fit.errors
 
         self.update_cal_dicts(
             {

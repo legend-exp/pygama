@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pickle
+
 import lh5
 import numpy as np
 import pandas as pd
@@ -36,6 +38,9 @@ def test_lq_cal(lgnd_test_data):
 
     lqcal.calibrate(data_df, "lq80")
     assert (lqcal.cut_val > 0) & (~np.isnan(lqcal.cut_val))
+    fit_pars = lqcal.cut_fit_pars.to_dict()
+    assert list(fit_pars) == ["A", "mu", "sigma"]
+    assert pickle.loads(pickle.dumps(lqcal.cut_fit_pars)).to_dict() == fit_pars
     assert (~np.isnan(lqcal.low_side_sf.loc["dep_1592"]["sf"])) & (
         lqcal.low_side_sf.loc["dep_1592"]["sf"] > 95
     )
@@ -188,3 +193,32 @@ def test_energy_width_correction_skips_pulser():
     assert np.all(np.isfinite(lqcal.mean_cor_res["popt"]))
     assert np.all(np.isfinite(lqcal.sig_cor_res["popt"]))
     assert df["LQ_Corrected"].notna().all()
+
+
+def test_get_cut_lq_dep_without_dep_events_gives_nan():
+    rng = np.random.default_rng(1)
+    df = pd.DataFrame(
+        {
+            "cuspEmax_cal": rng.uniform(250, 1500, 10_000),
+            "LQ_Corrected": rng.normal(0, 1, 10_000),
+        }
+    )
+
+    cal_dict = {}
+    lqcal = lq.LQCal(
+        cal_dict,
+        "cuspEmax_cal",
+        "dt_eff",
+        lambda x: np.sqrt(1.5 + 0.1 * x),
+        cdf=gaussian,
+        debug_mode=False,
+    )
+    lqcal.get_cut_lq_dep(df, "LQ_Corrected")
+
+    assert np.isnan(lqcal.cut_val)
+    for fit_result in (lqcal.cut_fit_pars, lqcal.cut_fit_errs):
+        values = fit_result.to_dict()
+        assert list(values) == ["A", "mu", "sigma"]
+        assert np.isnan(list(values.values())).all()
+    assert np.isnan(cal_dict["LQ_Classifier"]["parameters"]["a"])
+    assert np.isnan(cal_dict["LQ_Cut"]["parameters"]["a"])
