@@ -12,6 +12,7 @@ from pygama.flow import FileDB
 config_dir = Path(__file__).parent / "configs"
 
 
+@pytest.mark.filterwarnings("ignore:serializing objects with pickle:Warning:tables")
 def test_chain_filedbs(lgnd_test_data, test_filedb_full, tmp_dir):  # noqa: ARG001
     with (config_dir / "filedb-config.json").open() as f:
         config = json.load(f)
@@ -345,6 +346,7 @@ def test_scan_tables_columns(test_filedb_full):
     ]
 
 
+@pytest.mark.filterwarnings("ignore:serializing objects with pickle:Warning:tables")
 def test_serialization(test_filedb_full, tmp_dir):
     db = test_filedb_full
     db.to_disk(f"{tmp_dir}/filedb.lh5", wo_mode="of")
